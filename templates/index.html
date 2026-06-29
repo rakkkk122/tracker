@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡Tracker v2</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 850px; margin: 20px auto; padding: 20px; background-color: #f0f2f5; color: #333; }
+        h1 { text-align: center; color: #007bff; margin-bottom: 5px; }
+        .stats-container { display: flex; gap: 15px; margin-bottom: 20px; }
+        .stat-box { flex: 1; padding: 15px; background: white; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 4px solid #007bff; }
+        .stat-box.alert { border-top-color: #dc3545; }
+        .stat-number { font-size: 24px; font-weight: bold; margin-top: 5px; }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin-bottom: 25px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], textarea, select { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; margin-top: 5px;}
+        .template-btn { background: #e2e8f0; border: none; padding: 5px 10px; margin-right: 5px; margin-top: 5px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        
+        /* DESAIN BARU: Kontainer Form Filter yang Indah */
+        .filter-card { background: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); margin-bottom: 15px; border: 1px solid #e1e4e8; }
+        .filter-form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+        .filter-group { display: flex; align-items: center; gap: 6px; }
+        .filter-input { padding: 6px 10px; border: 1px solid #ccd1d9; border-radius: 6px; font-size: 13px; background: #fff; color: #495057; outline: none; transition: 0.15s; }
+        .filter-input:focus { border-color: #007bff; box-shadow: 0 0 0 2px rgba(0,123,255,0.15); }
+        .btn-filter { padding: 7px 16px; background: #343a40; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s; }
+        .btn-filter:hover { background: #23272b; }
+        .btn-reset { color: #6c757d; text-decoration: none; margin-left: auto; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 3px; }
+        .btn-reset:hover { color: #dc3545; text-decoration: underline; }
+
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #007bff; color: white; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .bg-success { background: #d4edda; color: #155724; }
+        .bg-warning { background: #fff3cd; color: #856404; }
+        .bg-danger { background: #f8d7da; color: #721c24; }
+        .action-link { font-size: 12px; color: #007bff; text-decoration: none; cursor: pointer; font-weight: bold;}
+        .edit-form-container { display: none; background: #f8fafc; padding: 15px; border-radius: 6px; margin-top: 10px; border: 1px dashed #007bff; }
+    </style>
+</head>
+<body>
+
+    <h1>📞 Tracker</h1>
+    <p style="text-align: center; color: #666; margin-top: 0;">berfungsi membantu saat Anda perlu mencatat dan melacak panggilan</p>
+    
+    <div class="stats-container">
+        <div class="stat-box">
+            <div>Masuk Hari Ini</div>
+            <div class="stat-number">{{ total }}</div>
+        </div>
+        <div class="stat-box alert">
+            <div>Butuh Tindakan / Pending</div>
+            <div class="stat-number">{{ tugas }}</div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <form action="/add_log" method="POST" id="logForm">
+            <div class="form-group">
+                <label for="penelpon">Identitas Penelpon:</label>
+                <input type="text" id="penelpon" name="penelpon" placeholder="Misal: Bos, Klien A, Nomor Rumah">
+            </div>
+            
+            <div class="form-group">
+                <label for="deskripsi">Catatan Percakapan:</label>
+                <textarea id="deskripsi" name="deskripsi" rows="3" placeholder="Apa saja yang dibahas?"></textarea>
+                <div style="margin-top: 5px;">
+                    <span style="font-size: 12px; color: #666;">Template Cepat:</span>
+                    <button type="button" class="template-btn" onclick="isiTemplate('Minta telepon balik nanti.')">📞 Minta Telp Balik</button>
+                    <button type="button" class="template-btn" onclick="isiTemplate('Menanyakan progres project terbaru.')">📊 Tanya Progres</button>
+                    <button type="button" class="template-btn" onclick="isiTemplate('Memberikan update terkait tugas yang sedang dikerjakan.')">🔄 Update Tugas</button>
+                    <button type="button" class="template-btn" onclick="isiTemplate('Mengenai masalah berhubungan dengan sistem perusahaan.')">📅 Masalah Sistem</button>
+                    <button type="button" class="template-btn" onclick="isiTemplate('Mengenai PO .')">📆 Terkait PO</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="status">Status Awal:</label>
+                <select id="status" name="status">
+                    <option value="Selesai">🟢 Selesai (Hanya Info)</option>
+                    <option value="Perlu Telepon Balik">🟡 Perlu Telepon Balik</option>
+                    <option value="Ada Tugas">🔴 Ada Tugas / Follow Up</option>
+                </select>
+            </div>
+
+            <div class="btn-group">
+                <button type="submit" class="btn btn-success">💾 Simpan Data</button>
+                <button type="submit" class="btn btn-danger">🚨 INSTANT LOG (Catat Waktu Dulu!)</button>
+            </div>
+        </form>
+    </div>
+
+    <h2>Riwayat Panggilan</h2>
+
+    <div class="filter-card">
+        <form method="GET" action="/" class="filter-form">
+            <div class="filter-group">
+                <label style="display:inline; margin:0; font-size:13px; color:#555;">📅 Rentang:</label>
+                <input type="date" name="date_from" value="{{ date_from }}" title="Dari Tanggal" class="filter-input">
+                <span style="color: #888;">s/d</span>
+                <input type="date" name="date_to" value="{{ date_to }}" title="Sampai Tanggal" class="filter-input">
+            </div>
+            
+            <span style="color: #e1e4e8; font-weight: bold;">|</span>
+            
+            <div class="filter-group">
+                <label style="display:inline; margin:0; font-size:13px; color:#555;">Sorting:</label>
+                <select name="sort_by" class="filter-input" style="width: auto; padding: 5px 10px;">
+                    <option value="waktu_desc" {% if sort_by == 'waktu_desc' %}selected{% endif %}>🕒 Terbaru</option>
+                    <option value="waktu_asc" {% if sort_by == 'waktu_asc' %}selected{% endif %}>⏳ Terlama</option>
+                    <option value="penelpon_asc" {% if sort_by == 'penelpon_asc' %}selected{% endif %}>🔤 Nama A-Z</option>
+                    <option value="penelpon_desc" {% if sort_by == 'penelpon_desc' %}selected{% endif %}>🔤 Nama Z-A</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn-filter">Terapkan</button>
+            
+            <a href="/" class="btn-reset">↺ Reset Filter</a>
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 20%;">Waktu</th>
+                <th style="width: 25%;">Penelpon</th>
+                <th style="width: 55%;">Catatan & Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td><small>{{ log.waktu }}</small></td>
+                <td>
+                    <span id="display-name-{{ log.id }}"><strong>{{ log.penelpon }}</strong></span>
+                </td>
+                <td>
+                    <div id="display-box-{{ log.id }}">
+                        <p style="margin: 0 0 8px 0;">{{ log.deskripsi }}</p>
+                        
+                        {% if log.status == 'Selesai' %}
+                            <span class="badge bg-success">Selesai</span>
+                        {% elif log.status == 'Perlu Telepon Balik' %}
+                            <span class="badge bg-warning">Perlu Telp Balik</span>
+                        {% else %}
+                            <span class="badge bg-danger">Ada Tugas</span>
+                        {% endif %}
+                        
+                        <div style="margin-top: 10px; font-size: 12px;">
+                            <a class="action-link" onclick="bukaFormEdit('{{ log.id }}')" style="color: #007bff; margin-right: 15px;">✏️ Edit Catatan</a>
+                            <span style="color:#aaa;">Ubah Status:</span>
+                            <a href="/ubah_status/{{ log.id }}/Selesai" style="color: green; text-decoration: none; margin-left: 5px;">Selesai</a> | 
+                            <a href="/ubah_status/{{ log.id }}/Perlu Telepon Balik" style="color: orange; text-decoration: none;">Telp Balik</a> | 
+                            <a href="/ubah_status/{{ log.id }}/Ada Tugas" style="color: red; text-decoration: none;">Tugas</a>
+                        </div>
+                    </div>
+
+                    <div class="edit-form-container" id="edit-form-{{ log.id }}">
+                        <form action="/edit_log/{{ log.id }}" method="POST">
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Edit Penelpon:</label>
+                                <input type="text" name="penelpon" value="{{ log.penelpon }}">
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Edit Deskripsi:</label>
+                                <textarea name="deskripsi" rows="2">{{ log.deskripsi }}</textarea>
+                            </div>
+                            <div class="form-group">
+                                <label style="font-size: 12px;">Edit Status:</label>
+                                <select name="status">
+                                    <option value="Selesai" {% if log.status == 'Selesai' %}selected{% endif %}>🟢 Selesai</option>
+                                    <option value="Perlu Telepon Balik" {% if log.status == 'Perlu Telepon Balik' %}selected{% endif %}>🟡 Perlu Telepon Balik</option>
+                                    <option value="Ada Tugas" {% if log.status == 'Ada Tugas' %}selected{% endif %}>🔴 Ada Tugas</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-success" style="padding: 5px 10px; font-size: 12px; width: auto; display: inline-block;">Update</button>
+                            <button type="button" class="btn btn-secondary" onclick="tutupFormEdit('{{ log.id }}')" style="padding: 5px 10px; font-size: 12px; width: auto; display: inline-block;">Batal</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" style="text-align: center; color: #777;">Belum ada riwayat panggilan yang sesuai filter.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+   <script>
+        function isiTemplate(teks) {
+            document.getElementById('deskripsi').value = teks;
+        }
+
+        function bukaFormEdit(id) {
+            document.getElementById('edit-form-' + id).style.display = 'block';
+        }
+
+        function tutupFormEdit(id) {
+            document.getElementById('edit-form-' + id).style.display = 'none';
+        }
+    </script>
+</body>
+</html>
